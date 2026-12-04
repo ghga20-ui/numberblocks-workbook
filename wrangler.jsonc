@@ -1,0 +1,8 @@
+{
+  // Cloudflare 배포 설정: 이 폴더의 정적 파일을 그대로 올림 (.assetsignore 에 적은 건 제외)
+  "name": "numberblocks-workbook",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}

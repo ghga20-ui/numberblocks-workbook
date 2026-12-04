@@ -1,0 +1,11 @@
+.git
+.gitignore
+.assetsignore
+.impeccable
+.wrangler
+node_modules
+output
+scripts
+README.md
+SPEC.md
+wrangler.jsonc

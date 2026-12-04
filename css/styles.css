@@ -1786,6 +1786,7 @@ button, .chip, .tag { white-space: nowrap; }
 .btn-secondary:hover { background: #F3F6F4; border-color: #9DB3A4; }
 .print-note { font-size: 12px; line-height: 1.5; color: #5B6B60; text-align: center; }
 .print-note strong { color: #1C2B22; font-weight: 600; }
+.usage-note { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: #66756B; text-align: center; }
 
 /* 키보드 초점 */
 .seg-btn:focus-visible,
@@ -2155,8 +2156,44 @@ button, .chip, .tag { white-space: nowrap; }
 
 /* 한 장 다시 뽑기 (화면에서만) */
 .a4-page { scroll-margin-top: 56px; }
-.page-tools { position: absolute; top: 3mm; right: 3mm; z-index: 3; opacity: 0; transition: opacity 0.15s; }
-.a4-page:hover .page-tools, .page-tools:focus-within { opacity: 1; }
+/* 장 위 도구 막대: 장에 마우스를 올리거나 눌러 고르면 나타남 */
+.page-tools {
+  position: absolute; top: 2.5mm; left: 50%; z-index: 6;
+  transform: translate(-50%, -4px); opacity: 0; pointer-events: none;
+  transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.a4-page:hover .page-tools, .page-tools:focus-within, .a4-page.is-selected .page-tools {
+  opacity: 1; transform: translate(-50%, 0); pointer-events: auto;
+}
+.a4-page[data-wb] { cursor: pointer; }
+.a4-page.is-selected { outline: 3px solid #2E9E44; outline-offset: 5px; }
+.pt-bar {
+  display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 5px 6px 5px 14px; border: 1px solid #D5DED8; border-radius: 12px; background: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(20, 50, 30, 0.16), 0 1px 3px rgba(20, 50, 30, 0.10);
+  font-family: var(--font-main); cursor: default;
+}
+.pt-name { font-size: 13px; font-weight: 700; color: #14532D; margin-right: 8px; }
+.pt-step, .pt-move { display: inline-flex; align-items: center; padding: 2px; border-radius: 9px; background: #F3F6F4; }
+.pt-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 32px; height: 32px; padding: 0 6px; border: none; border-radius: 8px;
+  background: transparent; color: #1C2B22; cursor: pointer;
+  font-family: var(--font-main); font-size: 12.5px; font-weight: 600;
+}
+.pt-btn:hover:not(:disabled) { background: #E3ECE6; }
+.pt-btn:disabled { color: #B8C4BC; cursor: default; }
+.pt-text { padding: 0 10px; margin-left: 2px; }
+.pt-num { min-width: 34px; text-align: center; font-size: 13px; font-weight: 700; color: #14532D; font-variant-numeric: tabular-nums; }
+.pt-chip {
+  height: 30px; padding: 0 10px; margin: 0 2px;
+  border: 1px solid #C9D6CC; border-radius: 99px; background: #FFFFFF;
+  font-family: var(--font-main); font-size: 12px; font-weight: 600; color: #5B6B60; cursor: pointer;
+}
+.pt-chip:hover { border-color: #9DB3A4; }
+.pt-chip.set { background: #E6F5E9; border-color: #2E9E44; color: #14532D; }
+.pt-btn:focus-visible, .pt-chip:focus-visible { outline: 2px solid #2E9E44; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .page-tools { transition: none; } }
 .page-tool-btn {
   padding: 6px 12px; border: 1px solid #2E9E44; border-radius: 99px; background: #FFFFFF;
   font-family: var(--font-main); font-size: 12.5px; font-weight: 700; color: #14532D; cursor: pointer;
@@ -2164,7 +2201,7 @@ button, .chip, .tag { white-space: nowrap; }
 }
 .page-tool-btn:hover { background: #E6F5E9; }
 @media (hover: none) { .page-tools { opacity: 1; } }
-@media print { .page-tools, .page-nav { display: none !important; } }
+@media print { .page-tools, .page-nav { display: none !important; } .a4-page.is-selected { outline: none !important; } }
 @media screen and (max-width: 900px) { .page-nav { width: 100%; } }
 
 /* 3글자 낱말: 칸 9개를 한 줄에 */

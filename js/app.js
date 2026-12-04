@@ -364,15 +364,74 @@
   }
 
   const NO_RESHUFFLE = { cover: 1, sticker: 1, stairs: 1, hname: 1, answers: 1 };
+  // ---------------- 장 위 도구 막대 (구글 설문지처럼 장을 눌러 바로 고치기) ----------------
+  let pageActions = null;   // init 에서 채움: 왼쪽 메뉴와 같은 동작
+  let selectedKey = null;   // 고른 장 (예: 'math:1')
+  let pendingFocus = null;  // 다시 그린 뒤 초점을 돌려줄 버튼
+  const svgIcon = (d) => `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const PT_ICON = {
+    up: 'M4 10l4-4 4 4', down: 'M4 6l4 4 4-4', minus: 'M4 8h8', plus: 'M4 8h8M8 4v8',
+    again: 'M13 8a5 5 0 1 1-1.5-3.6M13 3v2.6h-2.6', close: 'M4.5 4.5l7 7M11.5 4.5l-7 7'
+  };
+
   function decoratePage(el) {
     const wbKey = el.dataset && el.dataset.wb;
     if (!wbKey || isPrintMode()) return;
-    const key = wbKey.split(':')[0];
-    if (NO_RESHUFFLE[key]) return;
     const tools = document.createElement('div');
     tools.className = 'page-tools';
-    tools.innerHTML = `<button type="button" class="page-tool-btn" data-reshuffle="${wbKey}">이 장 다시 뽑기</button>`;
     el.appendChild(tools);
+  }
+
+  function toolHtml(wbKey) {
+    const key = wbKey.split(':')[0];
+    if (key === 'answers') {
+      return `<div class="pt-bar" role="toolbar" aria-label="정답지 고치기">
+        <span class="pt-name">부모님용 정답</span>
+        <button type="button" class="pt-btn pt-text" data-pt="nokey">${svgIcon(PT_ICON.close)}<span>정답지 빼기</span></button>
+      </div>`;
+    }
+    if (!pageActions) return '';
+    const t = pageActions.typeOf(key);
+    const n = state.wb.counts[key] || 0;
+    const oi = state.wb.order.indexOf(key);
+    const lv = state.wb.levels[key];
+    const lvl = pageActions.LEVELLESS[key] ? ''
+      : `<button type="button" class="pt-chip ${lv ? 'set' : ''}" data-pt="lvl" aria-label="${t.label} 단계: ${lv ? lv + '단계' : '기본'} (누르면 바뀜)">${lv ? `${lv}단계` : '단계 기본'}</button>`;
+    const again = NO_RESHUFFLE[key] ? ''
+      : `<button type="button" class="pt-btn pt-text" data-pt="again" aria-label="이 장만 다시 뽑기">${svgIcon(PT_ICON.again)}<span>다시 뽑기</span></button>`;
+    return `<div class="pt-bar" role="toolbar" aria-label="${t.label} 고치기">
+      <span class="pt-name">${t.label}</span>
+      <span class="pt-step" role="group" aria-label="${t.label} 장 수 (최대 ${t.max}장)">
+        <button type="button" class="pt-btn" data-pt="step" data-d="-1" ${n <= 0 ? 'disabled' : ''} aria-label="${t.label} 한 장 빼기">${svgIcon(PT_ICON.minus)}</button>
+        <output class="pt-num">${n}장</output>
+        <button type="button" class="pt-btn" data-pt="step" data-d="1" ${n >= t.max ? 'disabled' : ''} aria-label="${t.label} 한 장 더하기">${svgIcon(PT_ICON.plus)}</button>
+      </span>
+      ${lvl}
+      <span class="pt-move" role="group" aria-label="유형 순서">
+        <button type="button" class="pt-btn" data-pt="move" data-d="-1" ${oi <= 0 ? 'disabled' : ''} aria-label="${t.label} 유형을 앞으로">${svgIcon(PT_ICON.up)}</button>
+        <button type="button" class="pt-btn" data-pt="move" data-d="1" ${oi >= state.wb.order.length - 1 ? 'disabled' : ''} aria-label="${t.label} 유형을 뒤로">${svgIcon(PT_ICON.down)}</button>
+      </span>
+      ${again}
+    </div>`;
+  }
+
+  function refreshTools(root) {
+    let focusEl = null;
+    root.querySelectorAll('.a4-page').forEach((el) => {
+      const tools = el.querySelector('.page-tools');
+      if (!tools) return;
+      tools.innerHTML = toolHtml(el.dataset.wb);
+      el.classList.toggle('is-selected', el.dataset.wb === selectedKey);
+      if (pendingFocus && el.dataset.wb === pendingFocus.wb) {
+        focusEl = tools.querySelector(pendingFocus.sel);
+      }
+    });
+    if (pendingFocus && pendingFocus.scroll) {
+      const sel = root.querySelector('.a4-page.is-selected');
+      if (sel) sel.scrollIntoView({ block: 'center' });
+    }
+    if (focusEl && !focusEl.disabled) focusEl.focus({ preventScroll: true });
+    pendingFocus = null;
   }
 
   // 바뀐 장만 갈아 끼움 (그림을 다시 불러오지 않아 빠름)
@@ -407,6 +466,8 @@
       const el = pages[i];
       const page = el.cloneNode(true);
       page.removeAttribute('id');
+      page.removeAttribute('data-wb');
+      page.classList.remove('is-selected');
       page.querySelectorAll('.page-tools').forEach((n) => n.remove());
       page.style.transform = `scale(${scale})`;
       const btn = document.createElement('button');
@@ -473,6 +534,8 @@
     const changed = patchPages(root, pages);
     renderPageNav(root);
     renderThumbs(root, changed);
+    if (selectedKey && !root.querySelector(`.a4-page[data-wb="${selectedKey}"]`)) selectedKey = null;
+    refreshTools(root);
     saveSettings();
 
     const summary = document.getElementById('status-summary');
@@ -617,6 +680,11 @@
       const tabCount = document.getElementById('tab-book-count');
       if (tabCount) tabCount.textContent = state.view === 'workbook' ? `${total}` : '1';
     };
+    pageActions = {
+      typeOf,
+      LEVELLESS,
+      apply: () => { renderPageList(); renderNow(); }
+    };
     const applyPages = (focusSel) => {
       renderPageList();
       renderPreview();
@@ -751,13 +819,53 @@
 
     // 한 장 다시 뽑기 · 장 바로 가기
     const pagesRoot = document.getElementById('pages-root');
-    if (pagesRoot) pagesRoot.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-reshuffle]');
-      if (!b) return;
-      const k = b.dataset.reshuffle;
-      state.wb.bump[k] = (state.wb.bump[k] || 0) + 1;
-      renderNow();
-    });
+    if (pagesRoot) {
+      pagesRoot.addEventListener('click', (e) => {
+        const page = e.target.closest('.a4-page[data-wb]');
+        if (!page || isPrintMode()) return;
+        const wbKey = page.dataset.wb;
+        const key = wbKey.split(':')[0];
+        const b = e.target.closest('button[data-pt]');
+        if (!b) {
+          // 장을 누르면 고르기 (도구 막대가 계속 보임)
+          selectedKey = wbKey;
+          pagesRoot.querySelectorAll('.a4-page.is-selected').forEach((p) => p.classList.remove('is-selected'));
+          page.classList.add('is-selected');
+          return;
+        }
+        selectedKey = wbKey;
+        const act = b.dataset.pt;
+        const d = parseInt(b.dataset.d || '0', 10);
+        pendingFocus = { wb: wbKey, sel: `button[data-pt="${act}"]${b.dataset.d ? `[data-d="${b.dataset.d}"]` : ''}` };
+        if (act === 'again') {
+          state.wb.bump[wbKey] = (state.wb.bump[wbKey] || 0) + 1;
+        } else if (act === 'step') {
+          const t = pageActions.typeOf(key);
+          state.wb.counts[key] = Math.max(0, Math.min(t.max, (state.wb.counts[key] || 0) + d));
+        } else if (act === 'lvl') {
+          const next = ((state.wb.levels[key] || 0) + 1) % 4;
+          if (next) state.wb.levels[key] = next; else delete state.wb.levels[key];
+        } else if (act === 'move') {
+          const order = state.wb.order;
+          const i = order.indexOf(key);
+          const j = i + d;
+          if (j < 0 || j >= order.length) return;
+          [order[i], order[j]] = [order[j], order[i]];
+          pendingFocus.scroll = true;
+        } else if (act === 'nokey') {
+          state.wb.answerKey = false;
+          const ak = document.getElementById('wb-answer-key');
+          if (ak) ak.checked = false;
+          selectedKey = null;
+        }
+        pageActions.apply();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !selectedKey) return;
+        selectedKey = null;
+        pagesRoot.querySelectorAll('.a4-page.is-selected').forEach((p) => p.classList.remove('is-selected'));
+      });
+    }
     const goTo = (e) => {
       const b = e.target.closest('button[data-goto]');
       if (!b) return;
