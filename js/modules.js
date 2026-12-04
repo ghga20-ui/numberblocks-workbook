@@ -1203,7 +1203,7 @@
     if (mode === 'word') {
       const ws = shuffle(SYL_WORDS).slice(0, 5);
       rows = ws.map((w) => ({ word: [...w], parts: [...w].map(splitSyl) }));
-      return { rows, title: `자음과 모음으로 낱말 만들기 (${ws.join(' ')})`,
+      return { rows, title: '자음과 모음으로 낱말 만들기',
         subtitle: '두 글자를 차례로 만들어 낱말을 읽고, 낱말을 따라 써요.', cheer: `${ws[0]}! 내가 만들었어.` };
     }
     // mix · missing: 자음 5개에 모음을 하나씩 아무렇게나
