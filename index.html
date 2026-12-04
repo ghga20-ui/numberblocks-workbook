@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>넘버블록스 워크북</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Control Sidebar (Hidden automatically on Print / PDF) -->
+    <aside class="control-sidebar" aria-label="학습지 설정">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon" id="brand-four-icon"></div>
+        <div class="sidebar-brand-title">넘버블록스 워크북</div>
+      </div>
+
+      <div class="side-tabs" role="tablist" aria-label="설정 묶음">
+        <button type="button" class="side-tab active" role="tab" id="tab-basic" aria-controls="panel-basic" aria-selected="true" data-tab="basic">기본</button>
+        <button type="button" class="side-tab" role="tab" id="tab-book" aria-controls="panel-book" aria-selected="false" data-tab="book">구성 <span class="tab-count" id="tab-book-count"></span></button>
+        <button type="button" class="side-tab" role="tab" id="tab-study" aria-controls="panel-study" aria-selected="false" data-tab="study">공부 방법</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- 기본: 아이와 인쇄 -->
+        <section class="side-panel" id="panel-basic" role="tabpanel" aria-labelledby="tab-basic">
+          <div class="control-group">
+            <label class="control-label" for="input-name">아이 이름</label>
+            <input id="input-name" class="control-input" type="text" value="" maxlength="8" placeholder="비워 두면 '나의 넘버블록스'" />
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="main-char">단짝 친구</label>
+            <select id="main-char" class="control-select" aria-describedby="hint-main"></select>
+            <p class="control-hint" id="hint-main">표지·머리말·칭찬판·미로의 주인공</p>
+          </div>
+          <div class="control-group">
+            <span class="control-label" id="lbl-level">따라 쓰기 안내선</span>
+            <div class="segmented tri" id="mode-level" role="group" aria-labelledby="lbl-level">
+              <button type="button" class="seg-btn active" data-val="1">1단계 입문</button>
+              <button type="button" class="seg-btn" data-val="2">2단계 연습</button>
+              <button type="button" class="seg-btn" data-val="3">3단계 도전</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label" id="lbl-color">인쇄 색</span>
+            <div class="segmented" id="mode-color" role="group" aria-labelledby="lbl-color">
+              <button type="button" class="seg-btn active" data-val="color">컬러 인쇄</button>
+              <button type="button" class="seg-btn" data-val="bw">흑백 색칠본</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label" id="lbl-ans">연산·규칙 정답 칸</span>
+            <div class="segmented" id="mode-answers" role="group" aria-labelledby="lbl-ans">
+              <button type="button" class="seg-btn active" data-val="blank">빈칸</button>
+              <button type="button" class="seg-btn" data-val="trace">정답 따라 쓰기</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 구성: 무엇을 몇 장 -->
+        <section class="side-panel" id="panel-book" role="tabpanel" aria-labelledby="tab-book" hidden>
+          <div class="segmented" id="mode-view" role="group" aria-label="만들 방식">
+            <button type="button" class="seg-btn active" data-val="workbook">워크북 전체</button>
+            <button type="button" class="seg-btn" data-val="custom">맞춤 1장</button>
+          </div>
+
+          <div class="module-panel" id="workbook-panel">
+            <div class="panel-heading-row">
+              <div class="panel-heading">유형별 장 수</div>
+              <span class="page-count" id="wb-page-count" aria-live="polite"></span>
+            </div>
+            <p class="control-hint">'기본' 칩을 누르면 그 유형만 단계를 따로 정해요.</p>
+            <ol class="page-picker" id="wb-page-list"></ol>
+            <div class="page-picker-actions">
+              <button type="button" class="mini-btn" id="wb-pages-all">모두 최대로</button>
+              <button type="button" class="mini-btn" id="wb-pages-reset">기본 구성으로</button>
+            </div>
+
+            <details class="fold" id="fold-problems">
+              <summary>문제 고르기 <span class="fold-sub">블록 친구 · 규칙 · 연산 · 낱말</span></summary>
+              <div class="fold-body">
+                <div class="control-group">
+                  <label class="control-label" for="wb-block-num">블록 그리기 친구</label>
+                  <select id="wb-block-num" class="control-select"></select>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="wb-pattern-mode">규칙 찾기 문제</label>
+                  <select id="wb-pattern-mode" class="control-select">
+                    <option value="fixed">정해 둔 문제부터</option>
+                    <option value="new10">모두 새로 뽑기 · 1~10</option>
+                    <option value="new20">모두 새로 뽑기 · 1~20</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="wb-math">연산 문제</label>
+            <select id="wb-math" class="control-select">
+              <option value="fixed">기본 문제 그대로</option>
+              <option value="10">새로 뽑기 · 1~10</option>
+              <option value="20">새로 뽑기 · 1~20</option>
+              <option value="2digit">새로 뽑기 · 두 자릿수·구구단</option>
+              <option value="3digit">새로 뽑기 · 세 자릿수</option>
+            </select>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="wb-korean-nums">한글 숫자</label>
+            <select id="wb-korean-nums" class="control-select">
+              <option value="korean-numbers">하나~다섯</option>
+              <option value="korean-numbers-2">여섯~열</option>
+              <option value="korean-numbers-3">열하나~열다섯</option>
+              <option value="korean-numbers-4">열여섯~스물</option>
+            </select>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="wb-hangul-words">한글 낱말</label>
+                  <textarea id="wb-hangul-words" class="control-textarea" aria-describedby="hint-words" placeholder="비워 두면 기차·사과·포도·우주·공룡&#10;예: 아빠, 엄마, 버스, 우유, 나무"></textarea>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="wb-english-words">영어 단어</label>
+                  <textarea id="wb-english-words" class="control-textarea" aria-describedby="hint-words" placeholder="비워 두면 SIX~TEN&#10;예: BUS, CAR, STAR, MOON, SUN"></textarea>
+                </div>
+                <p class="control-hint" id="hint-words">낱말은 3글자, 5개까지. 쉼표나 줄바꿈으로 나눠요.</p>
+              </div>
+            </details>
+          </div>
+
+        <div class="module-panel" id="custom-panel" style="display: none;">
+                  <div class="control-group">
+            <label class="control-label" for="select-module">놀이 주제 고르기</label>
+            <select id="select-module" class="control-select">
+              <option value="line">① 손 풀기 · 선 긋기</option>
+              <option value="maze">① 손 풀기 · 초록 4 네모 미로</option>
+              <option value="block">② 블록·도형 · 넘버블록스 블록 완성</option>
+              <option value="shape">② 블록·도형 · 큰 도형 따라 그리기</option>
+              <option value="stairs">② 블록·도형 · 1~10 계단 블록 채우기</option>
+              <option value="pattern">② 블록·도형 · 숫자 규칙 찾기</option>
+              <option value="number">③ 숫자·연산 · 0~20 따라 쓰기</option>
+              <option value="math">③ 숫자·연산 · 넘버블록스 연산 놀이</option>
+              <option value="hangul">④ 한글 · 낱말·자모 따라 쓰기 (직접 입력)</option>
+              <option value="english">⑤ 영어 · 알파벳·단어 따라 쓰기 (직접 입력)</option>
+            </select>
+          </div>
+
+          <!-- Dynamic sub-options container -->
+          <div id="module-sub-options"></div>
+        </div>
+        </section>
+
+        <!-- 공부 방법: 워크북 전체에서만 -->
+        <section class="side-panel" id="panel-study" role="tabpanel" aria-labelledby="tab-study" hidden>
+          <p class="study-off" id="study-off" hidden>공부 방법은 '워크북 전체'에서 써요.</p>
+          <div class="control-group">
+            <span class="control-label">회차</span>
+            <div class="round-row">
+              <button type="button" class="mini-btn" id="round-prev" aria-label="이전 회차">이전</button>
+              <output class="round-num" id="round-num" aria-live="polite">1회차</output>
+              <button type="button" class="mini-btn" id="round-next">다음 회차</button>
+            </div>
+            <p class="control-hint" id="round-hint">다음 회차는 지난번 다음 문제부터 나와요.</p>
+          </div>
+          <div class="control-group">
+            <span class="control-label" id="lbl-week">주간 세트</span>
+            <div class="segmented tri" id="wb-week" role="group" aria-labelledby="lbl-week">
+              <button type="button" class="seg-btn active" data-val="0">한 묶음</button>
+              <button type="button" class="seg-btn" data-val="5">5일</button>
+              <button type="button" class="seg-btn" data-val="7">7일</button>
+            </div>
+            <p class="control-hint">요일마다 나눠 머리말에 '월요일 1/3'처럼 붙여요.</p>
+          </div>
+          <div class="check-list">
+            <label class="check-row"><input type="checkbox" id="wb-progressive" /> <span>점점 어려워지기<small>뒤로 갈수록 3단계까지</small></span></label>
+            <label class="check-row"><input type="checkbox" id="wb-answer-key" /> <span>부모님용 정답지<small>맨 뒤에 연산·규칙 찾기 답</small></span></label>
+          </div>
+        </section>
+      </div>
+
+      <div class="sidebar-actions">
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btn-shuffle">새 문제 뽑기</button>
+          <button type="button" class="btn btn-primary" id="btn-print">인쇄 · PDF 저장</button>
+        </div>
+        <p class="print-note">A4, 여백 <strong>없음</strong>, <strong>배경 그래픽</strong> 켜기로 인쇄해요.</p>
+      </div>
+    </aside>
+
+    <!-- Live A4 Preview Stage -->
+    <main class="preview-stage">
+      <div class="preview-status-bar">
+        <span id="status-summary"><strong>워크북</strong> · 컬러 인쇄 · 1단계 입문</span>
+        <span>A4 세로 (210 × 297 mm)</span>
+      </div>
+      <nav class="page-nav" id="page-nav" aria-label="장 바로 가기"></nav>
+      <div id="pages-root"></div>
+    </main>
+
+    <!-- 오른쪽 단: 저장한 구성 · 모아보기 -->
+    <aside class="right-rail" aria-label="저장한 구성과 모아보기">
+      <section class="rail-section" aria-labelledby="rail-presets">
+        <h2 class="rail-heading" id="rail-presets">저장한 구성</h2>
+        <div class="control-group preset-box">
+                    <div class="preset-row">
+            <select id="preset-select" class="control-select"></select>
+            <button type="button" class="mini-btn" id="preset-load">불러오기</button>
+          </div>
+          <div class="preset-row">
+            <input id="preset-name" class="control-input" type="text" maxlength="20" placeholder="예: 평일 10장" />
+            <button type="button" class="mini-btn" id="preset-save">지금 구성 저장</button>
+          </div>
+          <div class="preset-row preset-row-end">
+            <button type="button" class="link-btn" id="preset-delete">고른 구성 지우기</button>
+            <button type="button" class="link-btn" id="settings-reset">설정 모두 처음으로</button>
+          </div>
+          <p class="control-hint" id="preset-msg" aria-live="polite">설정은 바꿀 때마다 저절로 기억돼요.</p>
+        </div>
+      </section>
+      <section class="rail-section rail-thumbs-section" aria-labelledby="rail-thumbs">
+        <div class="rail-heading-row">
+          <h2 class="rail-heading" id="rail-thumbs">모아보기</h2>
+          <span class="rail-count" id="thumb-count"></span>
+        </div>
+        <div class="thumb-grid" id="thumb-grid"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Classic defer scripts so double-clicking index.html over file:// works 100% offline with zero CORS issues -->
+  <script defer src="js/characters.js"></script>
+  <script defer src="js/strokes.js"></script>
+  <script defer src="js/modules.js"></script>
+  <script defer src="js/workbook.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# 로컬에서 만든 PDF·미리보기 (사이트에는 필요 없음)
+output/
+node_modules/
+*.log
+_t.html
+.DS_Store
+Thumbs.db
+.impeccable/
