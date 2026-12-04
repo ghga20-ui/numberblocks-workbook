@@ -10,7 +10,7 @@
     mainChar: 4,
     hideAnswers: true,
     // 워크북 문제 옵션
-    wb: { counts: null, order: null, round: 1, bump: {}, levels: {}, progressive: false, week: 0, answerKey: false, patternMax: 10, patternNew: false, lastPrinted: null, blockNum: 4, math: 'fixed', koreanNums: 'korean-numbers', hangulWords: '', englishWords: '' }, // 연산·규칙 정답: true=빈칸(직접 쓰기), false=따라쓰기
+    wb: { counts: null, order: null, round: 1, bump: {}, levels: {}, edits: {}, progressive: false, week: 0, answerKey: false, patternMax: 10, patternNew: false, lastPrinted: null, blockNum: 4, math: 'fixed', koreanNums: 'korean-numbers', hangulWords: '', englishWords: '' }, // 연산·규칙 정답: true=빈칸(직접 쓰기), false=따라쓰기
     seed: 404,
     // Custom sheet options
     module: 'math',
@@ -371,8 +371,50 @@
   const svgIcon = (d) => `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const PT_ICON = {
     up: 'M4 10l4-4 4 4', down: 'M4 6l4 4 4-4', minus: 'M4 8h8', plus: 'M4 8h8M8 4v8',
-    again: 'M13 8a5 5 0 1 1-1.5-3.6M13 3v2.6h-2.6', close: 'M4.5 4.5l7 7M11.5 4.5l-7 7'
+    again: 'M13 8a5 5 0 1 1-1.5-3.6M13 3v2.6h-2.6', close: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
+    edit: 'M10.5 3.5l2 2-6.5 6.5H4v-2.5zM9 5l2 2'
   };
+  let openEditor = null;    // '내용 바꾸기'가 열린 장
+  const EDITABLE = { line: 'set', shape: 'set', pattern: 'pattern', jamo: 'set', syll: 'set', block: 'block',
+    number: 'digits', math: 'math', hnum: 'hnum', hname: 'words', hword: 'words', english: 'words' };
+  const escAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+  function editorHtml(wbKey) {
+    const key = wbKey.split(':')[0];
+    const kind = EDITABLE[key];
+    const e = (state.wb.edits || {})[wbKey] || {};
+    const sets = (window.NB.WORKBOOK_EDIT_SETS || {})[key] || [];
+    const opt = (v, label, cur) => `<option value="${escAttr(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${escAttr(label)}</option>`;
+    const field = (label, inner) => `<label class="pp-field"><span class="pp-label">${label}</span>${inner}</label>`;
+    let body = '';
+    if (kind === 'set') {
+      body = field('세트', `<select class="control-select" data-ef="set">${opt('', '이 장 기본', e.set ?? '')}${sets.map((t, k) => opt(k, t, e.set ?? '')).join('')}</select>`);
+    } else if (kind === 'pattern') {
+      const cur = e.gen ? `g${e.gen}` : (Number.isInteger(e.set) ? e.set : '');
+      body = field('문제', `<select class="control-select" data-ef="pattern">${opt('', '이 장 기본', cur)}${sets.map((t, k) => opt(k, t, cur)).join('')}${opt('g10', '새로 뽑기 · 1~10', cur)}${opt('g20', '새로 뽑기 · 1~20', cur)}</select>`);
+    } else if (kind === 'block') {
+      body = field('그릴 친구', `<select class="control-select" data-ef="num">${opt('', '이 장 기본', e.num ?? '')}${window.NB.CHARACTER_NUMBERS.map((n) => opt(n, `${n} (${window.NB.CHARACTER_META[n].nameKo})`, e.num ?? '')).join('')}</select>`);
+    } else if (kind === 'digits') {
+      body = field('쓸 숫자', `<input class="control-input" data-ef="digits" type="text" inputmode="numeric" value="${escAttr((e.digits || []).join(', '))}" placeholder="예: 3, 7, 12 (0~20, 5개까지)" />`);
+    } else if (kind === 'math') {
+      body = field('연산', `<select class="control-select" data-ef="op">${opt('', '이 장 기본', e.op || '')}${opt('add', '덧셈', e.op)}${opt('sub', '뺄셈', e.op)}${opt('mul', '곱셈', e.op)}${opt('mix', '섞어 풀기', e.op)}</select>`)
+        + field('숫자 범위', `<select class="control-select" data-ef="range">${opt('', '이 장 기본', e.range || '')}${opt('10', '1~10', e.range)}${opt('20', '1~20', e.range)}${opt('2digit', '두 자릿수', e.range)}${opt('3digit', '세 자릿수', e.range)}</select>`);
+    } else if (kind === 'hnum') {
+      body = field('한글 숫자', `<select class="control-select" data-ef="preset">${opt('', '이 장 기본', e.preset || '')}${opt('korean-numbers', '하나~다섯', e.preset)}${opt('korean-numbers-2', '여섯~열', e.preset)}${opt('korean-numbers-3', '열하나~열다섯', e.preset)}${opt('korean-numbers-4', '열여섯~스물', e.preset)}</select>`);
+    } else if (kind === 'words') {
+      const en = key === 'english';
+      body = field(en ? '영어 단어' : '낱말', `<input class="control-input" data-ef="words" type="text" value="${escAttr((e.words || []).join(', '))}" placeholder="${en ? '예: BUS, CAR, STAR (5개까지)' : '예: 아빠, 엄마, 버스 (3글자, 5개까지)'}" />`)
+        + '<p class="pp-hint">쉼표로 나눠 쓰고 Enter를 누르면 바뀌어요.</p>';
+    }
+    const changed = Object.keys(e).length > 0;
+    return `<div class="pt-pop" role="group" aria-label="이 장 내용 바꾸기">
+      ${body}
+      <div class="pp-actions">
+        <button type="button" class="link-btn" data-pt="edit-reset" ${changed ? '' : 'disabled'}>원래대로</button>
+        <button type="button" class="mini-btn" data-pt="edit">닫기</button>
+      </div>
+    </div>`;
+  }
 
   function decoratePage(el) {
     const wbKey = el.dataset && el.dataset.wb;
@@ -397,6 +439,9 @@
     const lv = state.wb.levels[key];
     const lvl = pageActions.LEVELLESS[key] ? ''
       : `<button type="button" class="pt-chip ${lv ? 'set' : ''}" data-pt="lvl" aria-label="${t.label} 단계: ${lv ? lv + '단계' : '기본'} (누르면 바뀜)">${lv ? `${lv}단계` : '단계 기본'}</button>`;
+    const editBtn = EDITABLE[key]
+      ? `<button type="button" class="pt-btn pt-text ${openEditor === wbKey ? 'on' : ''}" data-pt="edit" aria-expanded="${openEditor === wbKey}">${svgIcon(PT_ICON.edit)}<span>내용 바꾸기</span></button>`
+      : '';
     const again = NO_RESHUFFLE[key] ? ''
       : `<button type="button" class="pt-btn pt-text" data-pt="again" aria-label="이 장만 다시 뽑기">${svgIcon(PT_ICON.again)}<span>다시 뽑기</span></button>`;
     return `<div class="pt-bar" role="toolbar" aria-label="${t.label} 고치기">
@@ -411,8 +456,9 @@
         <button type="button" class="pt-btn" data-pt="move" data-d="-1" ${oi <= 0 ? 'disabled' : ''} aria-label="${t.label} 유형을 앞으로">${svgIcon(PT_ICON.up)}</button>
         <button type="button" class="pt-btn" data-pt="move" data-d="1" ${oi >= state.wb.order.length - 1 ? 'disabled' : ''} aria-label="${t.label} 유형을 뒤로">${svgIcon(PT_ICON.down)}</button>
       </span>
+      ${editBtn}
       ${again}
-    </div>`;
+    </div>${openEditor === wbKey && EDITABLE[key] ? editorHtml(wbKey) : ''}`;
   }
 
   function refreshTools(root) {
@@ -535,6 +581,7 @@
     renderPageNav(root);
     renderThumbs(root, changed);
     if (selectedKey && !root.querySelector(`.a4-page[data-wb="${selectedKey}"]`)) selectedKey = null;
+    if (openEditor && !root.querySelector(`.a4-page[data-wb="${openEditor}"]`)) openEditor = null;
     refreshTools(root);
     saveSettings();
 
@@ -726,6 +773,7 @@
       state.wb.counts = defCounts();
       state.wb.order = allKeys.slice();
       state.wb.levels = {};
+      state.wb.edits = {};
       applyPages();
     });
     const minBtn = document.getElementById('wb-pages-all');
@@ -852,6 +900,15 @@
           if (j < 0 || j >= order.length) return;
           [order[i], order[j]] = [order[j], order[i]];
           pendingFocus.scroll = true;
+        } else if (act === 'edit') {
+          openEditor = openEditor === wbKey ? null : wbKey;
+          refreshTools(pagesRoot);
+          const first = openEditor && page.querySelector('.pt-pop [data-ef]');
+          if (first) first.focus();
+          return;
+        } else if (act === 'edit-reset') {
+          if (state.wb.edits) delete state.wb.edits[wbKey];
+          pendingFocus = { wb: wbKey, sel: '.pt-pop [data-ef]' };
         } else if (act === 'nokey') {
           state.wb.answerKey = false;
           const ak = document.getElementById('wb-answer-key');
@@ -860,8 +917,49 @@
         }
         pageActions.apply();
       });
+      // '내용 바꾸기' 칸: 고르면(또는 Enter) 그 장만 바뀜
+      const parseEdit = (ef, raw, key) => {
+        const v = String(raw).trim();
+        if (!v) return undefined;
+        if (ef === 'set' || ef === 'num') return parseInt(v, 10);
+        if (ef === 'digits') {
+          const ds = v.split(/[^0-9]+/).filter(Boolean).map(Number).filter((n) => n >= 0 && n <= 20).slice(0, 5);
+          return ds.length ? ds : undefined;
+        }
+        if (ef === 'words') {
+          const ws = v.split(/[\n,]+/).map((w) => w.trim()).filter(Boolean).slice(0, 5);
+          return ws.length ? (key === 'english' ? ws.map((w) => w.toUpperCase()) : ws) : undefined;
+        }
+        return v;
+      };
+      pagesRoot.addEventListener('change', (e) => {
+        const f = e.target.closest('[data-ef]');
+        const page = f && f.closest('.a4-page[data-wb]');
+        if (!page) return;
+        const wbKey = page.dataset.wb;
+        const key = wbKey.split(':')[0];
+        state.wb.edits = state.wb.edits || {};
+        const ed = Object.assign({}, state.wb.edits[wbKey] || {});
+        const ef = f.dataset.ef;
+        if (ef === 'pattern') {
+          delete ed.set; delete ed.gen;
+          if (f.value === 'g10' || f.value === 'g20') ed.gen = f.value === 'g20' ? 20 : 10;
+          else if (f.value !== '') ed.set = parseInt(f.value, 10);
+        } else {
+          const val = parseEdit(ef, f.value, key);
+          if (val === undefined) delete ed[ef]; else ed[ef] = val;
+        }
+        if (Object.keys(ed).length) state.wb.edits[wbKey] = ed; else delete state.wb.edits[wbKey];
+        selectedKey = wbKey;
+        pendingFocus = { wb: wbKey, sel: `.pt-pop [data-ef="${ef}"]` };
+        pageActions.apply();
+      });
+      pagesRoot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('input[data-ef]')) { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || !selectedKey) return;
+        if (openEditor) { openEditor = null; refreshTools(pagesRoot); return; }
         selectedKey = null;
         pagesRoot.querySelectorAll('.a4-page.is-selected').forEach((p) => p.classList.remove('is-selected'));
       });

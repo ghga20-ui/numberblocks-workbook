@@ -60,8 +60,10 @@
       { title: '지그재그 산 넘기 선 긋기', subtitle: '뾰족한 산을 넘어 친구에게 가요. 꼭짓점에서 잠깐 멈춰요.', cheer: '산을 넘어 친구 만나러 가자.',
         tracks: [['zigzag', 2, 4], ['zigzag', 3, 5], ['stairs', 4, 6], ['zigzag', 6, 8], ['castle', 9, 10]] }
     ];
-    const line = (i, c) => {
-      const s = LINE_SETS[i % LINE_SETS.length];
+    // e = 이 장만 바꾼 내용 (도구 막대 '내용 바꾸기'): { set, num, gen, digits, op, range, words, preset }
+    const pickSet = (sets, i, e) => sets[(Number.isInteger(e.set) ? e.set : i) % sets.length];
+    const line = (i, c, e = {}) => {
+      const s = pickSet(LINE_SETS, i, e);
       return NB.renderLineTracingPage(c, {
         title: s.title, subtitle: s.subtitle, cheer: s.cheer, pageLabel: P,
         tracks: s.tracks.map(([type, left, right]) => ({ type, left, right }))
@@ -75,7 +77,8 @@
     });
 
     const blockOrder = [blockNum, ...NB.CHARACTER_NUMBERS.filter(n => n !== blockNum)];
-    const block = (i, c) => NB.renderBlockDrawPage(c, { targetNum: blockOrder[i % blockOrder.length], pageLabel: P });
+    const block = (i, c, e = {}) => NB.renderBlockDrawPage(c, {
+      targetNum: e.num && NB.CHARACTER_META[e.num] ? e.num : blockOrder[i % blockOrder.length], pageLabel: P });
 
     const SHAPE_SETS = [
       { title: '도형 친구들 크게 따라 그리기', items: [['square', 4], ['circle', 1], ['triangle', 3], ['star', 5]] },
@@ -84,8 +87,8 @@
       { title: '초록 4의 네모 가족 그리기', items: [['square', 4], ['rectangle', 8], ['square', 9], ['rectangle', 10]] },
       { title: '도형 모두 모여라', items: [['star', 5], ['rectangle', 7], ['circle', 1], ['diamond', 6]] }
     ];
-    const shape = (i, c) => {
-      const s = SHAPE_SETS[i % SHAPE_SETS.length];
+    const shape = (i, c, e = {}) => {
+      const s = pickSet(SHAPE_SETS, i, e);
       return NB.renderShapeDrawPage(c, { title: s.title, pageLabel: P, items: s.items.map(([sh, char]) => ({ shape: sh, char })) });
     };
 
@@ -110,18 +113,20 @@
         patterns: [[[4, 1, 4, 2, 4], 3], [[1, 4, 1, 4], 1], [[4, 8, 4, 8], 4], [[4, 5, 6, 4, 5], 6]] }
     ];
     const patternMax = wb.patternMax === 20 ? 20 : 10;
-    const pattern = (i, c) => {
-      if (i >= PATTERN_SETS.length || wb.patternNew) {
+    const pattern = (i, c, e = {}) => {
+      const gen = e.gen === 10 || e.gen === 20 ? e.gen : null;
+      if (gen || (!Number.isInteger(e.set) && (i >= PATTERN_SETS.length || wb.patternNew))) {
         const n = i + 1;
+        const max = gen || patternMax;
         return NB.renderPatternDrawPage(c, {
-          title: `규칙 찾기 ${n}: 새로 뽑은 규칙 (1~${patternMax})`,
+          title: `규칙 찾기 ${n}: 새로 뽑은 규칙 (1~${max})`,
           subtitle: '되풀이·커지기·작아지기 가운데 어떤 규칙인지 찾고, 다음 숫자를 써 봐요.',
           cheer: '어떤 규칙일까? 소리 내어 읽어 보자.',
           pageLabel: P,
-          patterns: NB.generatePatterns({ seed: seed + 131 * (i + 1), max: patternMax })
+          patterns: NB.generatePatterns({ seed: seed + 131 * (i + 1), max })
         });
       }
-      const s = PATTERN_SETS[i % PATTERN_SETS.length];
+      const s = pickSet(PATTERN_SETS, i, e);
       return NB.renderPatternDrawPage(c, {
         title: s.title, subtitle: s.subtitle, cheer: s.cheer, pageLabel: P,
         patterns: s.patterns.map(([seq, ans]) => ({ seq, ans }))
@@ -137,7 +142,10 @@
       { digits: [11, 12, 13, 14, 15], title: '11부터 15까지 따라 쓰기' },
       { digits: [16, 17, 18, 19, 20], title: '16부터 20까지 따라 쓰기' }
     ];
-    const number = (i, c) => {
+    const number = (i, c, e = {}) => {
+      if (Array.isArray(e.digits) && e.digits.length) {
+        return NB.renderNumberTracePage(c, { digits: e.digits, title: `숫자 ${e.digits.join(', ')} 따라 쓰기`, pageLabel: P });
+      }
       const s = NUMBER_SETS[i % NUMBER_SETS.length];
       return NB.renderNumberTracePage(c, { digits: s.digits, title: s.title, pageLabel: P });
     };
@@ -157,7 +165,19 @@
           problems: [[4, 2, '×', 8], [4, 4, '×', 16], [5, 3, '×', 15], [24, 12, '+', 36], [100, 24, '+', 124]] },
         genTitle: `${NB.mainName(cfg)}의 섞어 풀기 (${rangeName})` }
     ];
-    const math = (i, c) => {
+    const OP_NAME = { add: '덧셈', sub: '뺄셈', mul: '곱셈', mix: '섞어 풀기' };
+    const RANGE_NAME = { '10': '1~10', '20': '1~20', '2digit': '두 자릿수', '3digit': '세 자릿수' };
+    const math = (i, c, e = {}) => {
+      if (OP_NAME[e.op] || RANGE_NAME[e.range]) {
+        const op = OP_NAME[e.op] ? e.op : (MATH_FIXED[i] ? MATH_FIXED[i].op : 'add');
+        const range = RANGE_NAME[e.range] ? e.range : (mathRange || '10');
+        return NB.renderMathPuzzlePage(c, {
+          op, range, seed: seed + 50 + i * 31, pageLabel: P,
+          title: `넘버블록스 ${OP_NAME[op]} 놀이 (${RANGE_NAME[range]})`,
+          subtitle: '친구들을 보고 답을 말한 뒤 칸에 써 봐요.',
+          cheer: '하나씩 차근차근 풀어 보자.'
+        });
+      }
       if (i < MATH_FIXED.length) {
         const m = MATH_FIXED[i];
         const body = mathRange
@@ -179,7 +199,8 @@
       });
     };
 
-    const hname = (i, c) => NB.renderHangulPage(c, {
+    const hasWords = (e) => Array.isArray(e.words) && e.words.length;
+    const hname = (i, c, e = {}) => NB.renderHangulPage(c, hasWords(e) ? { words: e.words, title: `${owner} 낱말 따라 쓰기`, pageLabel: P } : {
       title: childName ? `내 이름은 ${childName}, 네모·블록 따라 쓰기` : '네모·블록·숫자 따라 쓰기',
       words: childName ? [childName, '네모', '블록', '숫자'] : ['네모', '블록', '숫자', '친구'],
       pageLabel: P
@@ -192,19 +213,19 @@
       { letters: ['ㅊ', 'ㅋ', 'ㅌ', 'ㅍ'], title: '자음 ㅊ ㅋ ㅌ ㅍ 따라 쓰기' },
       { letters: ['ㅑ', 'ㅕ', 'ㅛ', 'ㅠ', 'ㅡ'], title: '모음 ㅑ ㅕ ㅛ ㅠ ㅡ 따라 쓰기' }
     ];
-    const jamo = (i, c) => NB.renderJamoTracePage(c, Object.assign({ pageLabel: P }, JAMO_SETS[i % JAMO_SETS.length]));
+    const jamo = (i, c, e = {}) => NB.renderJamoTracePage(c, Object.assign({ pageLabel: P }, pickSet(JAMO_SETS, i, e)));
 
     const SYLL_SETS = [
       { title: '자음과 ㅏ가 만나면 (가 나 다 라 마)', rows: [['ㄱ', 'ㅏ', '가'], ['ㄴ', 'ㅏ', '나'], ['ㄷ', 'ㅏ', '다'], ['ㄹ', 'ㅏ', '라'], ['ㅁ', 'ㅏ', '마']] },
       { title: '자음과 ㅗ가 만나면 (고 노 도 로 모)', rows: [['ㄱ', 'ㅗ', '고'], ['ㄴ', 'ㅗ', '노'], ['ㄷ', 'ㅗ', '도'], ['ㄹ', 'ㅗ', '로'], ['ㅁ', 'ㅗ', '모']] },
       { title: '여러 모음과 만나면 (바 서 오 주 히)', rows: [['ㅂ', 'ㅏ', '바'], ['ㅅ', 'ㅓ', '서'], ['ㅇ', 'ㅗ', '오'], ['ㅈ', 'ㅜ', '주'], ['ㅎ', 'ㅣ', '히']] }
     ];
-    const syll = (i, c) => NB.renderSyllableBuildPage(c, Object.assign({ pageLabel: P }, SYLL_SETS[i % SYLL_SETS.length]));
+    const syll = (i, c, e = {}) => NB.renderSyllableBuildPage(c, Object.assign({ pageLabel: P }, pickSet(SYLL_SETS, i, e)));
 
     const hnumPresets = ['korean-numbers', 'korean-numbers-2', 'korean-numbers-3', 'korean-numbers-4'];
     const firstHnum = hnumPresets.includes(wb.koreanNums) ? wb.koreanNums : hnumPresets[0];
     const hnumOrder = [firstHnum, ...hnumPresets.filter(preset => preset !== firstHnum)];
-    const hnum = (i, c) => NB.renderHangulPage(c, { preset: hnumOrder[i % hnumOrder.length], pageLabel: P });
+    const hnum = (i, c, e = {}) => NB.renderHangulPage(c, { preset: hnumPresets.includes(e.preset) ? e.preset : hnumOrder[i % hnumOrder.length], pageLabel: P });
 
     const WORD_SETS = [
       { title: '재미있는 한글 낱말 따라 쓰기', words: ['기차', '사과', '포도', '우주', '공룡'] },
@@ -212,7 +233,8 @@
       { title: '우리 가족 낱말 따라 쓰기', words: ['아빠', '엄마', '아기', '할머니', '우리'] },
       { title: '맛있는 음식 낱말 따라 쓰기', words: ['우유', '바나나', '김밥', '수박', '빵'] }
     ];
-    const hword = (i, c) => {
+    const hword = (i, c, e = {}) => {
+      if (hasWords(e)) return NB.renderHangulPage(c, { words: e.words, title: `${owner} 낱말 따라 쓰기`, pageLabel: P });
       if (i === 0 && hangulWords.length) {
         return NB.renderHangulPage(c, { words: hangulWords, title: `${owner} 낱말 따라 쓰기`, pageLabel: P });
       }
@@ -230,7 +252,8 @@
       { preset: 'nb-11-15' },
       { preset: 'nb-16-20' }
     ];
-    const english = (i, c) => {
+    const english = (i, c, e = {}) => {
+      if (hasWords(e)) return NB.renderEnglishPage(c, { words: e.words, title: `${owner} 영어 단어 따라 쓰기`, pageLabel: P });
       if (i === 1 && englishWords.length) {
         return NB.renderEnglishPage(c, { words: englishWords, title: `${owner} 영어 단어 따라 쓰기`, pageLabel: P });
       }
@@ -238,6 +261,15 @@
       return NB.renderEnglishPage(c, s.preset
         ? { preset: s.preset, pageLabel: P }
         : { title: s.title, items: s.items.map(([word, char]) => ({ word, char })), pageLabel: P });
+    };
+
+    // 도구 막대 '내용 바꾸기'에서 고를 세트 이름
+    NB.WORKBOOK_EDIT_SETS = {
+      line: LINE_SETS.map((s) => s.title),
+      shape: SHAPE_SETS.map((s) => s.title),
+      pattern: PATTERN_SETS.map((s) => s.title),
+      jamo: JAMO_SETS.map((s) => s.title),
+      syll: SYLL_SETS.map((s) => s.title)
     };
 
     const MAKERS = {
@@ -256,6 +288,7 @@
     const order = (Array.isArray(wb.order) ? wb.order.filter((k) => keys.includes(k)) : [])
       .concat(keys.filter((k) => !(wb.order || []).includes(k)));
     const round = Math.max(1, wb.round || 1);
+    const edits = wb.edits || {};
     const bump = wb.bump || {};
     const levels = wb.levels || {};
     const FIXED_ONE = { cover: 1, sticker: 1, stairs: 1, hname: 1 };
@@ -319,7 +352,7 @@
         // 칭찬판 칸 = 활동 장 수 (DAY-1, DAY-2 …)
         c.stickerPlan = body.map((b) => ({ day: b.day ? b.day.split(' ')[0] : '' }));
       }
-      const html = MAKERS[d.key](d.v, c);
+      const html = MAKERS[d.key](d.v, c, edits[`${d.key}:${d.i}`] || {});
       const title = (html.match(/<h1 class="sheet-title">([^<]*)<\/h1>/) || [])[1] || WORKBOOK_TYPES.find((t) => t.key === d.key).label;
       return { d, html, title, answers };
     });
