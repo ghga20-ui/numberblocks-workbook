@@ -13,6 +13,7 @@
       <div class="sidebar-brand">
         <div class="sidebar-brand-icon" id="brand-four-icon"></div>
         <div class="sidebar-brand-title">넘버블록스 워크북</div>
+        <button type="button" class="panel-toggle" id="hide-left" aria-label="왼쪽 메뉴 닫기" title="왼쪽 메뉴 닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9.5 4l-4 4 4 4M13 4v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
 
       <div class="side-tabs" role="tablist" aria-label="설정 묶음">
@@ -185,6 +186,8 @@
 
     <!-- Live A4 Preview Stage -->
     <main class="preview-stage">
+      <button type="button" class="panel-reopen reopen-left" id="show-left" aria-label="왼쪽 메뉴 열기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.5 4l4 4-4 4M3 4v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>메뉴</span></button>
+      <button type="button" class="panel-reopen reopen-right" id="show-right" aria-label="오른쪽 단 열기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9.5 4l-4 4 4 4M13 4v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>모아보기</span></button>
       <div class="preview-status-bar">
         <span id="status-summary"><strong>워크북</strong> · 컬러 인쇄 · 1단계 입문</span>
         <span>A4 세로 (210 × 297 mm)</span>
@@ -196,7 +199,10 @@
     <!-- 오른쪽 단: 저장한 구성 · 모아보기 -->
     <aside class="right-rail" aria-label="저장한 구성과 모아보기">
       <section class="rail-section" aria-labelledby="rail-presets">
-        <h2 class="rail-heading" id="rail-presets">저장한 구성</h2>
+        <div class="rail-heading-row">
+          <h2 class="rail-heading" id="rail-presets">저장한 구성</h2>
+          <button type="button" class="panel-toggle" id="hide-right" aria-label="오른쪽 단 닫기" title="오른쪽 단 닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.5 4l4 4-4 4M3 4v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
         <div class="control-group preset-box">
                     <div class="preset-row">
             <select id="preset-select" class="control-select"></select>

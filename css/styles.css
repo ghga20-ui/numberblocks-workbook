@@ -2338,6 +2338,43 @@ body.print-only .right-rail { display: none !important; }
 .pp-actions .link-btn { flex: none; white-space: nowrap; }
 .pp-actions .link-btn:disabled { color: #A3B0A8; text-decoration: none; cursor: default; }
 
+/* 왼쪽 메뉴 · 오른쪽 단 닫기 */
+.panel-toggle {
+  display: inline-grid; place-items: center; flex: none;
+  width: 32px; height: 32px; margin-left: auto; padding: 0;
+  border: none; border-radius: 8px; background: transparent; color: #5B6B60; cursor: pointer;
+}
+.panel-toggle:hover { background: #EEF3EF; color: #14532D; }
+.panel-toggle:focus-visible, .panel-reopen:focus-visible { outline: 2px solid #2E9E44; outline-offset: 2px; }
+.rail-heading-row .panel-toggle { margin: -6px -6px 0 0; }
+.rail-heading-row:has(#rail-presets) { align-items: center; margin-bottom: 12px; }
+.rail-heading-row:has(#rail-presets) .rail-heading { margin: 0; }
+.panel-reopen {
+  position: fixed; top: 16px; z-index: 20; display: none; align-items: center; gap: 6px;
+  height: 38px; padding: 0 14px 0 10px; border: 1px solid #D5DED8; border-radius: 10px;
+  background: #FFFFFF; color: #14532D; cursor: pointer;
+  font-family: var(--font-main); font-size: 13px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(20, 50, 30, 0.14);
+}
+.panel-reopen:hover { background: #F3F6F4; }
+.reopen-left { left: 16px; }
+.reopen-right { right: 16px; padding: 0 10px 0 14px; flex-direction: row-reverse; }
+body.hide-left .control-sidebar { display: none; }
+body.hide-right .right-rail { display: none; }
+body.hide-left .reopen-left, body.hide-right .reopen-right { display: inline-flex; }
+/* 양쪽 다 닫으면 학습지를 원래 크기로 */
+@media screen and (min-width: 901px) {
+  body.hide-left.hide-right .preview-stage .a4-page { zoom: 1; }
+  body.hide-left.hide-right .preview-status-bar { width: 210mm; }
+  body.hide-right .page-nav { display: flex; }
+}
+@media screen and (max-width: 900px) {
+  .panel-toggle, .panel-reopen { display: none !important; }
+  body.hide-left .control-sidebar, body.hide-right .right-rail { display: flex; }
+}
+@media print { .panel-reopen { display: none !important; } }
+body.print-only .panel-reopen { display: none !important; }
+
 @media print {
   html, body {
     background: #FFFFFF !important;

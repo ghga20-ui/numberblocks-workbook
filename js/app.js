@@ -559,7 +559,7 @@
     if (items.length < 2) { nav.innerHTML = ''; return; }
     nav.innerHTML = items.map((el, i) => {
       const t = el.dataset.title || `${i + 1}장`;
-      return `<button type="button" class="page-chip" data-goto="${el.id}" title="${t}"><b>${el.dataset.label || i + 1}</b> ${t}</button>`;
+      return `<button type="button" class="page-chip" data-goto="${el.id}" title="${t}"><b>${el.dataset.label || i + 1}</b>${t && t !== el.dataset.label && !(el.dataset.label === '칭찬판' && /칭찬/.test(t)) ? ` ${t}` : ''}</button>`;
     }).join('');
   }
 
@@ -1067,6 +1067,23 @@
       if (rh) rh.textContent = `지난번 인쇄: ${state.wb.round}회차 (${state.wb.lastPrinted.date})`;
       saveSettings();
     });
+
+    // 왼쪽 메뉴 · 오른쪽 단 닫고 열기 (기억함)
+    const PANEL_KEY = 'nbw.panels';
+    const panels = readJson(PANEL_KEY, { left: true, right: true });
+    const syncPanelsUI = (focusId) => {
+      document.body.classList.toggle('hide-left', !panels.left);
+      document.body.classList.toggle('hide-right', !panels.right);
+      writeJson(PANEL_KEY, panels);
+      const f = focusId && document.getElementById(focusId);
+      if (f) f.focus();
+    };
+    [['hide-left', 'left', false, 'show-left'], ['show-left', 'left', true, 'hide-left'],
+      ['hide-right', 'right', false, 'show-right'], ['show-right', 'right', true, 'hide-right']].forEach(([id, side, open, next]) => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener('click', () => { panels[side] = open; syncPanelsUI(next); });
+    });
+    syncPanelsUI();
 
     renderSubOptions();
     renderNow();
