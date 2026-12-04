@@ -375,7 +375,7 @@
     edit: 'M10.5 3.5l2 2-6.5 6.5H4v-2.5zM9 5l2 2'
   };
   let openEditor = null;    // '내용 바꾸기'가 열린 장
-  const EDITABLE = { line: 'set', shape: 'set', pattern: 'pattern', jamo: 'set', syll: 'set', block: 'block',
+  const EDITABLE = { line: 'set', shape: 'set', pattern: 'pattern', jamo: 'set', syll: 'syll', block: 'block',
     number: 'digits', math: 'math', hnum: 'hnum', hname: 'words', hword: 'words', english: 'words' };
   const escAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -392,6 +392,10 @@
     } else if (kind === 'pattern') {
       const cur = e.gen ? `g${e.gen}` : (Number.isInteger(e.set) ? e.set : '');
       body = field('문제', `<select class="control-select" data-ef="pattern">${opt('', '이 장 기본', cur)}${sets.map((t, k) => opt(k, t, cur)).join('')}${opt('g10', '새로 뽑기 · 1~10', cur)}${opt('g20', '새로 뽑기 · 1~20', cur)}</select>`);
+    } else if (kind === 'syll') {
+      const NBx = window.NB;
+      body = field('만드는 방법', `<select class="control-select" data-ef="mode">${opt('', '이 장 기본', e.mode || '')}${Object.entries(NBx.SYLL_MODES).map(([k, t]) => opt(k, t, e.mode)).join('')}</select>`)
+        + field('자음·모음 고르기 (모음 가족·자음 가족)', `<select class="control-select" data-ef="jamo">${opt('', '아무거나', e.jamo || '')}<optgroup label="모음">${NBx.SYL_VOWS.map((j) => opt(j, j, e.jamo)).join('')}</optgroup><optgroup label="자음">${NBx.SYL_CONS.map((j) => opt(j, j, e.jamo)).join('')}</optgroup></select>`);
     } else if (kind === 'block') {
       body = field('그릴 친구', `<select class="control-select" data-ef="num">${opt('', '이 장 기본', e.num ?? '')}${window.NB.CHARACTER_NUMBERS.map((n) => opt(n, `${n} (${window.NB.CHARACTER_META[n].nameKo})`, e.num ?? '')).join('')}</select>`);
     } else if (kind === 'digits') {
@@ -971,6 +975,11 @@
           delete ed.set; delete ed.gen;
           if (f.value === 'g10' || f.value === 'g20') ed.gen = f.value === 'g20' ? 20 : 10;
           else if (f.value !== '') ed.set = parseInt(f.value, 10);
+        } else if (ef === 'jamo' && key === 'syll') {
+          if (f.value) {
+            ed.jamo = f.value;
+            ed.mode = window.NB.SYL_VOWS.includes(f.value) ? 'vowel' : 'cons';
+          } else delete ed.jamo;
         } else {
           const val = parseEdit(ef, f.value, key);
           if (val === undefined) delete ed[ef]; else ed[ef] = val;

@@ -2084,8 +2084,12 @@ button, .chip, .tag { white-space: nowrap; }
   white-space: nowrap;
 }
 /* 글자 만들기 */
-.syll-row { gap: 3mm; }
+.syll-row { gap: 2.5mm; }
+.syll-buddy { flex: none; width: 15mm; display: flex; justify-content: center; align-items: flex-end; }
 .syll-parts { display: flex; align-items: center; gap: 1.5mm; flex: none; }
+.syll-pair { display: inline-flex; gap: 1mm; }
+.syll-word { display: inline-flex; gap: 0; }
+.syll-row-word .trace-row-boxes { gap: 3mm; }
 .syll-op { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #3A4A40; }
 /* 정답지 */
 .sheet-body.body-answer-key { justify-content: flex-start; align-items: stretch; }

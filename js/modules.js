@@ -1159,24 +1159,110 @@
   /* ========================================================================
      글자 만들기: 자음 + 모음 = 글자
      ======================================================================== */
+  /* 글자 만들기: 자음 14 × 모음 10으로 그때그때 새로 만듦 */
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const SYL_CONS = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split('');
+  const SYL_VOWS = 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.split('');
+  const joinSyl = (c, v) => String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(v)) * 28);
+  const splitSyl = (ch) => {
+    const k = ch.charCodeAt(0) - 0xAC00;
+    if (k < 0 || k > 11171 || k % 28) return null;
+    return [CHO[Math.floor(k / 588)], JUNG[Math.floor((k % 588) / 28)]];
+  };
+  // 받침 없는 두 글자 낱말 (아이가 아는 것)
+  const SYL_WORDS = ['나비', '바다', '하마', '사자', '오리', '우유', '아기', '모자', '나무', '두부',
+    '기차', '포도', '오이', '거미', '다리', '구두', '피자', '치마', '가지', '머리',
+    '버스', '우주', '비누', '파도', '여우', '타조', '호수', '주스', '모기', '소라',
+    '고기', '바지', '자두', '기타', '누나', '야구', '허리', '보리', '수저']
+    .filter((w) => [...w].every((ch) => { const sp = splitSyl(ch); return sp && SYL_CONS.includes(sp[0]) && SYL_VOWS.includes(sp[1]); }));
+  const SYLL_MODES = { vowel: '모음 가족', cons: '자음 가족', mix: '섞어서 만들기', missing: '빠진 짝 찾기', word: '낱말 만들기' };
+
+  function generateSyllables(opts = {}) {
+    const rng = createRng(opts.seed || 11);
+    const shuffle = (arr) => { const o = arr.slice(); for (let k = o.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; } return o; };
+    const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+    const inOrder = (list, ref) => list.slice().sort((x, y) => ref.indexOf(x) - ref.indexOf(y));
+    const mode = SYLL_MODES[opts.mode] ? opts.mode : 'vowel';
+    const say = (rows) => rows.slice(0, 3).map((x) => x.syl).join(', ') + '!';
+    let rows;
+    if (mode === 'vowel') {
+      const v = SYL_VOWS.includes(opts.jamo) ? opts.jamo : (opts.classic ? 'ㅏ' : pick(SYL_VOWS));
+      const cs = opts.classic ? ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ'] : inOrder(shuffle(SYL_CONS).slice(0, 5), SYL_CONS);
+      rows = cs.map((c) => ({ c, v, syl: joinSyl(c, v) }));
+      return { rows, title: `여러 자음에 ${v}를 붙이면 (${rows.map((x) => x.syl).join(' ')})`,
+        subtitle: '자음과 모음을 손가락으로 짚으며 소리를 합쳐 읽고, 만든 글자를 따라 써요.', cheer: say(rows) };
+    }
+    if (mode === 'cons') {
+      const c = SYL_CONS.includes(opts.jamo) ? opts.jamo : pick(SYL_CONS);
+      const vs = inOrder(shuffle(SYL_VOWS).slice(0, 5), SYL_VOWS);
+      rows = vs.map((v) => ({ c, v, syl: joinSyl(c, v) }));
+      return { rows, title: `${c}에 여러 모음을 붙이면 (${rows.map((x) => x.syl).join(' ')})`,
+        subtitle: '같은 자음에 모음만 바꾸면 소리가 어떻게 달라질까요? 읽고 따라 써요.', cheer: say(rows) };
+    }
+    if (mode === 'word') {
+      const ws = shuffle(SYL_WORDS).slice(0, 5);
+      rows = ws.map((w) => ({ word: [...w], parts: [...w].map(splitSyl) }));
+      return { rows, title: `자음과 모음으로 낱말 만들기 (${ws.join(' ')})`,
+        subtitle: '두 글자를 차례로 만들어 낱말을 읽고, 낱말을 따라 써요.', cheer: `${ws[0]}! 내가 만들었어.` };
+    }
+    // mix · missing: 자음 5개에 모음을 하나씩 아무렇게나
+    rows = shuffle(SYL_CONS).slice(0, 5).map((c) => { const v = pick(SYL_VOWS); return { c, v, syl: joinSyl(c, v) }; });
+    if (mode === 'missing') {
+      rows.forEach((x, k) => { x.hide = (k + Math.floor(rng() * 2)) % 2 ? 'c' : 'v'; });
+      return { rows, title: `빠진 짝을 찾아 써요 (${rows.map((x) => x.syl).join(' ')})`,
+        subtitle: '만든 글자를 보고, 빈칸에 들어갈 자음이나 모음을 써 봐요.', cheer: '어떤 짝이 숨었을까?' };
+    }
+    return { rows, title: `자음과 모음을 섞어 만들기 (${rows.map((x) => x.syl).join(' ')})`,
+      subtitle: '자음과 모음을 짚으며 소리를 합쳐 읽고, 만든 글자를 따라 써요.', cheer: say(rows) };
+  }
+
   function renderSyllableBuildPage(cfg, opts = {}) {
     const bw = !!cfg.bw;
     const level = cfg.level || 1;
-    const rows = opts.rows || [['ㄱ', 'ㅏ', '가'], ['ㄴ', 'ㅏ', '나'], ['ㄷ', 'ㅏ', '다'], ['ㄹ', 'ㅏ', '라'], ['ㅁ', 'ㅏ', '마']];
+    const rows = (opts.rows || [['ㄱ', 'ㅏ', '가'], ['ㄴ', 'ㅏ', '나'], ['ㄷ', 'ㅏ', '다'], ['ㄹ', 'ㅏ', '라'], ['ㅁ', 'ㅏ', '마']])
+      .map((x) => (Array.isArray(x) ? { c: x[0], v: x[1], syl: x[2] } : x));
     const accent = '#2E9E44';
-    const rowsHtml = rows.map(([c, v, syl]) => `
-      <div class="trace-row syll-row">
+    const NB = window.NB;
+    const jb = (ch, size, hide) => (hide
+      ? NB.renderFontTraceBox(ch, { level, size, bw, accentColor: accent, isBlankChallenge: true })
+      : NB.renderVectorTraceBox(ch, { level, size, bw, isModel: true, accentColor: '#3A4A40' }));
+    const op = (t) => `<span class="syll-op">${t}</span>`;
+    // 줄마다 넘버블록스 친구 한 명 (1~10 가운데 아무나, 같은 장에서 겹치지 않게)
+    const rng = createRng(rows.map((x) => (x.syl || x.word.join('')).charCodeAt(0)).reduce((a, b) => a * 31 + b, 7));
+    const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const buddies = rows.map(() => pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    const buddy = (k) => `<div class="syll-buddy">${NB.renderCharacter(buddies[k], { height: 58, bw, showNumberling: false })}</div>`;
+    const rowsHtml = rows.map((x, k) => {
+      if (x.word) {
+        return `
+      <div class="trace-row syll-row syll-row-word">
+        ${buddy(k)}
         <div class="syll-parts">
-          ${window.NB.renderVectorTraceBox(c, { level, size: 74, bw, isModel: true, accentColor: '#3A4A40' })}
-          <span class="syll-op">+</span>
-          ${window.NB.renderVectorTraceBox(v, { level, size: 74, bw, isModel: true, accentColor: '#3A4A40' })}
-          <span class="syll-op">=</span>
+          ${x.parts.map(([c, v]) => `<span class="syll-pair">${jb(c, 52)}${jb(v, 52)}</span>`).join(op('+'))}
+          ${op('=')}
         </div>
         <div class="trace-row-boxes">
-          ${window.NB.renderFontTraceBox(syl, { level, size: 96, bw, isModel: true, accentColor: accent })}
-          ${[0, 1].map((i) => window.NB.renderFontTraceBox(syl, { level, size: 96, bw, accentColor: accent, isBlankChallenge: level === 3 && i === 1 })).join('')}
+          <span class="syll-word">${x.word.map((s) => NB.renderFontTraceBox(s, { level, size: 74, bw, isModel: true, accentColor: accent })).join('')}</span>
+          <span class="syll-word">${x.word.map((s) => NB.renderFontTraceBox(s, { level, size: 74, bw, accentColor: accent, isBlankChallenge: level === 3 })).join('')}</span>
         </div>
-      </div>`).join('');
+      </div>`;
+      }
+      return `
+      <div class="trace-row syll-row">
+        ${buddy(k)}
+        <div class="syll-parts">
+          ${jb(x.c, 70, x.hide === 'c')}
+          ${op('+')}
+          ${jb(x.v, 70, x.hide === 'v')}
+          ${op('=')}
+        </div>
+        <div class="trace-row-boxes">
+          ${NB.renderFontTraceBox(x.syl, { level, size: 92, bw, isModel: true, accentColor: accent })}
+          ${[0, 1].map((n) => NB.renderFontTraceBox(x.syl, { level, size: 92, bw, accentColor: accent, isBlankChallenge: level === 3 && n === 1 })).join('')}
+        </div>
+      </div>`;
+    }).join('');
     return wrapPage(cfg, {
       moduleTag: '④ 한글 따라 쓰기',
       title: opts.title || '자음과 모음이 만나면 글자가 돼요',
@@ -1211,6 +1297,10 @@
 
   window.NB.renderCoverPage = renderCoverPage;
   window.NB.generatePatterns = generatePatterns;
+  window.NB.generateSyllables = generateSyllables;
+  window.NB.SYLL_MODES = SYLL_MODES;
+  window.NB.SYL_CONS = SYL_CONS;
+  window.NB.SYL_VOWS = SYL_VOWS;
   window.NB.renderSyllableBuildPage = renderSyllableBuildPage;
   window.NB.renderAnswerKeyPage = renderAnswerKeyPage;
   /* ========================================================================

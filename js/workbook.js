@@ -22,7 +22,7 @@
     { key: 'math', label: '연산 놀이', def: 3, max: 8 },
     { key: 'hname', label: '한글 · 이름 쓰기', def: 1, max: 1 },
     { key: 'jamo', label: '한글 · 자음·모음', def: 3, max: 5 },
-    { key: 'syll', label: '한글 · 글자 만들기', def: 0, max: 3 },
+    { key: 'syll', label: '한글 · 글자 만들기', def: 0, max: 8 },
     { key: 'hnum', label: '한글 · 숫자 말', def: 1, max: 4 },
     { key: 'hword', label: '한글 · 낱말', def: 1, max: 8 },
     { key: 'english', label: '영어 쓰기', def: 2, max: 8 }
@@ -219,12 +219,14 @@
     ];
     const jamo = (i, c, e = {}) => NB.renderJamoTracePage(c, Object.assign({ pageLabel: P }, pickSet(JAMO_SETS, i, e)));
 
-    const SYLL_SETS = [
-      { title: '자음과 ㅏ가 만나면 (가 나 다 라 마)', rows: [['ㄱ', 'ㅏ', '가'], ['ㄴ', 'ㅏ', '나'], ['ㄷ', 'ㅏ', '다'], ['ㄹ', 'ㅏ', '라'], ['ㅁ', 'ㅏ', '마']] },
-      { title: '자음과 ㅗ가 만나면 (고 노 도 로 모)', rows: [['ㄱ', 'ㅗ', '고'], ['ㄴ', 'ㅗ', '노'], ['ㄷ', 'ㅗ', '도'], ['ㄹ', 'ㅗ', '로'], ['ㅁ', 'ㅗ', '모']] },
-      { title: '여러 모음과 만나면 (바 서 오 주 히)', rows: [['ㅂ', 'ㅏ', '바'], ['ㅅ', 'ㅓ', '서'], ['ㅇ', 'ㅗ', '오'], ['ㅈ', 'ㅜ', '주'], ['ㅎ', 'ㅣ', '히']] }
-    ];
-    const syll = (i, c, e = {}) => NB.renderSyllableBuildPage(c, Object.assign({ pageLabel: P }, pickSet(SYLL_SETS, i, e)));
+    // 글자 만들기: 장마다 새로 만듦. 자리에 따라 모음 가족 → 자음 가족 → 빠진 짝 → 섞어서 → 낱말
+    const SYLL_ORDER = ['vowel', 'cons', 'missing', 'mix', 'word'];
+    const syll = (i, c, e = {}, idx = i) => NB.renderSyllableBuildPage(c, Object.assign({ pageLabel: P }, NB.generateSyllables({
+      seed: seed + 977 * (i + 1),
+      mode: NB.SYLL_MODES[e.mode] ? e.mode : SYLL_ORDER[idx % SYLL_ORDER.length],
+      jamo: e.jamo,
+      classic: i === 0 && !e.mode && !e.jamo
+    })));
 
     const hnumPresets = ['korean-numbers', 'korean-numbers-2', 'korean-numbers-3', 'korean-numbers-4'];
     const firstHnum = hnumPresets.includes(wb.koreanNums) ? wb.koreanNums : hnumPresets[0];
@@ -273,8 +275,7 @@
       line: LINE_SETS.map((s) => s.title),
       shape: SHAPE_SETS.map((s) => s.title),
       pattern: PATTERN_SETS.map((s) => s.title),
-      jamo: JAMO_SETS.map((s) => s.title),
-      syll: SYLL_SETS.map((s) => s.title)
+      jamo: JAMO_SETS.map((s) => s.title)
     };
 
     const MAKERS = {
