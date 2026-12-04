@@ -836,17 +836,13 @@
     const hasCharacter = num => Object.hasOwn(window.NB.CHARACTER_META, num);
 
     const cardsHtml = problems.map((p, idx) => {
-      const showCharacters = hasCharacter(p.a) && hasCharacter(p.b) && (p.sym === '+' || p.sym === '−');
-      const showBlocks = !showCharacters && p.a <= 20 && p.b <= 20 && (p.sym === '+' || p.sym === '−');
-      // 곱셈·큰 수 문제는 캐릭터가 있는 피연산자를 보기로 보여 줌.
-      const hostNum = hasCharacter(p.a) ? p.a : (hasCharacter(p.b) ? p.b : 4);
-
-      const leftVisual = showCharacters
-        ? window.NB.renderCharacter(p.a, { height: 92, bw, showNumberling: false, showLimbs: false })
-        : (showBlocks ? window.NB.renderMiniBlocks(p.a, { bw, blockSize: 13 }) : '');
-      const rightVisual = showCharacters
-        ? window.NB.renderCharacter(p.b, { height: 92, bw, showNumberling: false, showLimbs: false })
-        : (showBlocks ? window.NB.renderMiniBlocks(p.b, { bw, blockSize: 13 }) : '');
+      // 모든 연산에서 같은 자리: 숫자마다 위에 캐릭터(1~20), 없으면 블록(덧셈·뺄셈 20 이하), 그것도 없으면 빈자리
+      const isAddSub = p.sym === '+' || p.sym === '−';
+      const visOf = (n) => (hasCharacter(n)
+        ? window.NB.renderCharacter(n, { height: 92, bw, showNumberling: false, showLimbs: false })
+        : (isAddSub && n <= 20 ? window.NB.renderMiniBlocks(n, { bw, blockSize: 13 }) : ''));
+      const leftVisual = visOf(p.a);
+      const rightVisual = visOf(p.b);
 
       const ansHtml = window.NB.renderAnswerTraceBoxes(p.ans, {
         level,
@@ -859,15 +855,14 @@
       return `
         <div class="math-card">
           <div class="math-index">${idx + 1}</div>
-          ${!showCharacters && !showBlocks ? `<div class="math-host">${window.NB.renderCharacter(hostNum, { height: 92, bw, showNumberling: false, showLimbs: false })}</div>` : ''}
           <div class="math-expr">
             <div class="math-term">
-              ${leftVisual ? `<div class="math-vis">${leftVisual}</div>` : ''}
+              <div class="math-vis">${leftVisual}</div>
               <span class="math-num">${p.a}</span>
             </div>
             <span class="math-op">${p.sym}</span>
             <div class="math-term">
-              ${rightVisual ? `<div class="math-vis">${rightVisual}</div>` : ''}
+              <div class="math-vis">${rightVisual}</div>
               <span class="math-num">${p.b}</span>
             </div>
             <span class="math-op">=</span>
