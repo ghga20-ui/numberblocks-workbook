@@ -24,7 +24,7 @@
     { key: 'jamo', label: '한글 · 자음·모음', def: 3, max: 5 },
     { key: 'syll', label: '한글 · 글자 만들기', def: 0, max: 3 },
     { key: 'hnum', label: '한글 · 숫자 말', def: 1, max: 4 },
-    { key: 'hword', label: '한글 · 낱말', def: 1, max: 4 },
+    { key: 'hword', label: '한글 · 낱말', def: 1, max: 8 },
     { key: 'english', label: '영어 쓰기', def: 2, max: 8 }
   ];
 
@@ -40,6 +40,10 @@
     const hangulWords = (wb.hangulWords || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
     const englishWords = (wb.englishWords || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
     const P = '__PAGE__';
+    // 직접 쓴 낱말은 5개씩 끊어 그 유형의 앞 장부터 차례로 채움
+    const chunk5 = (ws) => Array.from({ length: Math.ceil(ws.length / 5) }, (_, k) => ws.slice(k * 5, k * 5 + 5));
+    const hangulChunks = chunk5(hangulWords);
+    const englishChunks = chunk5(englishWords);
 
     // ---------------- 유형별 장 만들기 (n번째 장) ----------------
     const LINE_SETS = [
@@ -233,12 +237,13 @@
       { title: '우리 가족 낱말 따라 쓰기', words: ['아빠', '엄마', '아기', '할머니', '우리'] },
       { title: '맛있는 음식 낱말 따라 쓰기', words: ['우유', '바나나', '김밥', '수박', '빵'] }
     ];
-    const hword = (i, c, e = {}) => {
+    const chunkTitle = (base, k, n) => (n > 1 ? `${base} ${k + 1}` : base);
+    const hword = (i, c, e = {}, idx = i) => {
       if (hasWords(e)) return NB.renderHangulPage(c, { words: e.words, title: `${owner} 낱말 따라 쓰기`, pageLabel: P });
-      if (i === 0 && hangulWords.length) {
-        return NB.renderHangulPage(c, { words: hangulWords, title: `${owner} 낱말 따라 쓰기`, pageLabel: P });
+      if (idx < hangulChunks.length) {
+        return NB.renderHangulPage(c, { words: hangulChunks[idx], title: chunkTitle(`${owner} 낱말 따라 쓰기`, idx, hangulChunks.length), pageLabel: P });
       }
-      const s = WORD_SETS[(hangulWords.length ? i - 1 : i) % WORD_SETS.length];
+      const s = WORD_SETS[Math.max(0, i - hangulChunks.length) % WORD_SETS.length];
       return NB.renderHangulPage(c, { words: s.words, title: s.title, pageLabel: P });
     };
 
@@ -252,12 +257,12 @@
       { preset: 'nb-11-15' },
       { preset: 'nb-16-20' }
     ];
-    const english = (i, c, e = {}) => {
+    const english = (i, c, e = {}, idx = i) => {
       if (hasWords(e)) return NB.renderEnglishPage(c, { words: e.words, title: `${owner} 영어 단어 따라 쓰기`, pageLabel: P });
-      if (i === 1 && englishWords.length) {
-        return NB.renderEnglishPage(c, { words: englishWords, title: `${owner} 영어 단어 따라 쓰기`, pageLabel: P });
+      if (idx < englishChunks.length) {
+        return NB.renderEnglishPage(c, { words: englishChunks[idx], title: chunkTitle(`${owner} 영어 단어 따라 쓰기`, idx, englishChunks.length), pageLabel: P });
       }
-      const s = ENGLISH_SETS[i % ENGLISH_SETS.length];
+      const s = ENGLISH_SETS[Math.max(0, i - englishChunks.length) % ENGLISH_SETS.length];
       return NB.renderEnglishPage(c, s.preset
         ? { preset: s.preset, pageLabel: P }
         : { title: s.title, items: s.items.map(([word, char]) => ({ word, char })), pageLabel: P });
@@ -352,7 +357,7 @@
         // 칭찬판 칸 = 활동 장 수 (DAY-1, DAY-2 …)
         c.stickerPlan = body.map((b) => ({ day: b.day ? b.day.split(' ')[0] : '' }));
       }
-      const html = MAKERS[d.key](d.v, c, edits[`${d.key}:${d.i}`] || {});
+      const html = MAKERS[d.key](d.v, c, edits[`${d.key}:${d.i}`] || {}, d.i);
       const title = (html.match(/<h1 class="sheet-title">([^<]*)<\/h1>/) || [])[1] || WORKBOOK_TYPES.find((t) => t.key === d.key).label;
       return { d, html, title, answers };
     });

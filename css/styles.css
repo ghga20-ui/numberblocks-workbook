@@ -2303,6 +2303,10 @@ body.print-only .right-rail { display: none !important; }
 .study-off { margin: 0; padding: 10px 12px; border-radius: 8px; background: #F3F6F4; font-size: 13px; color: #3A4A40; }
 .side-panel.is-off > :not(.study-off) { opacity: 0.4; pointer-events: none; }
 
+/* 직접 쓴 낱말 개수 안내 */
+.word-count { margin-top: -2px; color: #2E7D3E; }
+.word-count:empty { display: none; }
+
 /* 접어 두는 묶음 */
 .fold { border-top: 1px solid #E5ECE7; padding-top: 4px; }
 .fold > summary {

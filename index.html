@@ -114,12 +114,14 @@
                 <div class="control-group">
                   <label class="control-label" for="wb-hangul-words">한글 낱말</label>
                   <textarea id="wb-hangul-words" class="control-textarea" aria-describedby="hint-words" placeholder="비워 두면 기차·사과·포도·우주·공룡&#10;예: 아빠, 엄마, 버스, 우유, 나무"></textarea>
+                  <p class="control-hint word-count" id="hint-hangul-count" aria-live="polite"></p>
                 </div>
                 <div class="control-group">
                   <label class="control-label" for="wb-english-words">영어 단어</label>
-                  <textarea id="wb-english-words" class="control-textarea" aria-describedby="hint-words" placeholder="비워 두면 SIX~TEN&#10;예: BUS, CAR, STAR, MOON, SUN"></textarea>
+                  <textarea id="wb-english-words" class="control-textarea" aria-describedby="hint-words" placeholder="비워 두면 ONE~FIVE&#10;예: BUS, CAR, STAR, MOON, SUN"></textarea>
+                  <p class="control-hint word-count" id="hint-english-count" aria-live="polite"></p>
                 </div>
-                <p class="control-hint" id="hint-words">낱말은 3글자, 5개까지. 쉼표나 줄바꿈으로 나눠요.</p>
+                <p class="control-hint" id="hint-words">쉼표나 줄바꿈으로 나눠요. 5개마다 한 장, 한글은 3글자까지.</p>
               </div>
             </details>
           </div>

@@ -788,6 +788,32 @@
     wbBind('wb-korean-nums', 'koreanNums');
     wbBind('wb-hangul-words', 'hangulWords');
     wbBind('wb-english-words', 'englishWords');
+    // 직접 쓴 낱말이 5개를 넘으면 그만큼 장 수를 늘림 (5개씩 한 장)
+    const wordCount = (v) => String(v || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
+    const syncWordPages = (id, typeKey, hintId) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const update = (grow) => {
+        const n = wordCount(el.value);
+        const need = Math.ceil(n / 5);
+        const t = typeOf(typeKey);
+        if (grow && need > (state.wb.counts[typeKey] || 0)) {
+          state.wb.counts[typeKey] = Math.min(t.max, need);
+          renderPageList();
+        }
+        const hint = document.getElementById(hintId);
+        if (hint) {
+          const fit = Math.min(n, (state.wb.counts[typeKey] || 0) * 5);
+          hint.textContent = !n ? ''
+            : n > fit ? `${n}개 중 ${fit}개만 들어가요 (최대 ${t.max}장).`
+              : `${n}개 → ${need}장에 나눠 넣어요.`;
+        }
+      };
+      el.addEventListener('input', () => update(true));
+      update(false);
+    };
+    syncWordPages('wb-hangul-words', 'hword', 'hint-hangul-count');
+    syncWordPages('wb-english-words', 'english', 'hint-english-count');
 
     // ---- 공부 방법 ----
     const bindCheck = (id, key) => {
