@@ -838,8 +838,10 @@
     const cardsHtml = problems.map((p, idx) => {
       // 모든 연산에서 같은 자리: 숫자마다 위에 캐릭터(1~20), 없으면 블록(덧셈·뺄셈 20 이하), 그것도 없으면 빈자리
       const isAddSub = p.sym === '+' || p.sym === '−';
-      const visOf = (n) => (hasCharacter(n)
-        ? window.NB.renderCharacter(n, { height: 92, bw, showNumberling: false, showLimbs: false })
+      // 20까지는 그 수의 친구, 21부터는 끝자리 친구(31→1, 53→3), 끝자리가 0이면 10
+      const charFor = (n) => (n <= 20 ? n : (n % 10 || 10));
+      const visOf = (n) => (hasCharacter(charFor(n))
+        ? window.NB.renderCharacter(charFor(n), { height: 92, bw, showNumberling: false, showLimbs: false })
         : (isAddSub && n <= 20 ? window.NB.renderMiniBlocks(n, { bw, blockSize: 13 }) : ''));
       const leftVisual = visOf(p.a);
       const rightVisual = visOf(p.b);
@@ -947,16 +949,15 @@
     const cleanWords = words.map((w) => String(w).trim()).filter(Boolean).slice(0, 5);
     const charSequence = [4, 1, 2, 3, 5];
 
-    // 낱말은 3글자까지. 낱말마다 보기 1번 + 따라 쓰기 2번
-    // 모두 한 줄에: 3글자는 칸 9개가 들어가게 칸과 친구 그림을 줄임
-    const wordChars = cleanWords.map((w) => Array.from(w).slice(0, 3));
+    // 낱말은 4글자까지. 보기 1번 + 따라 쓰기: 1글자 4번, 2글자 2번, 3·4글자 1번
+    const wordChars = cleanWords.map((w) => Array.from(w).slice(0, 4));
     const rowsHtml = wordChars.map((chars, idx) => {
       const char = firstChar ? firstChar + idx : charSequence[idx % charSequence.length];
-      const three = chars.length === 3;
+      const four = chars.length === 4;
       const single = chars.length === 1;
-      const boxSize = single ? BOX : three ? 62 : 88;
-      const buddy = window.NB.renderCharacter(char, { height: three ? 72 : 92, bw, showNumberling: false });
-      const totalReps = single ? 4 : 2;
+      const boxSize = single ? BOX : four ? 68 : 88;
+      const buddy = window.NB.renderCharacter(char, { height: four ? 76 : 92, bw, showNumberling: false });
+      const totalReps = single ? 4 : chars.length >= 3 ? 1 : 2;
 
       const modelGroup = chars.map((ch) =>
         window.NB.renderFontTraceBox(ch, { level, size: boxSize, bw, isModel: true, accentColor: '#16A34A' })
@@ -978,7 +979,7 @@
         : `<div class="word-group word-model-group">${modelGroup}</div>${traceGroups.join('')}`;
 
       return `
-        <div class="word-row ${three ? 'word-row-3' : ''}">
+        <div class="word-row ${four ? 'word-row-3' : ''}">
           <div class="word-buddy">${buddy}</div>
           <div class="word-groups-wrap">${groups}</div>
         </div>

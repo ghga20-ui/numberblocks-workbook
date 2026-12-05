@@ -201,7 +201,7 @@
         <div class="control-group">
           <label class="control-label" for="sub-hangul-custom">직접 낱말 입력</label>
           <textarea id="sub-hangul-custom" class="control-textarea" placeholder="비워 두면 위 묶음을 써요&#10;예: 윤서, 아빠, 엄마, 공룡, 버스">${state.hangulCustom}</textarea>
-          <p class="control-hint">낱말은 3글자까지, 쉼표나 줄바꿈으로 나눠 5개까지 써요.</p>
+          <p class="control-hint">낱말은 4글자까지, 쉼표나 줄바꿈으로 나눠 5개까지 써요.</p>
         </div>
       `;
     } else if (m === 'english') {
@@ -407,7 +407,7 @@
       body = field('한글 숫자', `<select class="control-select" data-ef="preset">${opt('', '이 장 기본', e.preset || '')}${opt('korean-numbers', '하나~다섯', e.preset)}${opt('korean-numbers-2', '여섯~열', e.preset)}${opt('korean-numbers-3', '열하나~열다섯', e.preset)}${opt('korean-numbers-4', '열여섯~스물', e.preset)}</select>`);
     } else if (kind === 'words') {
       const en = key === 'english';
-      body = field(en ? '영어 단어' : '낱말', `<input class="control-input" data-ef="words" type="text" value="${escAttr((e.words || []).join(', '))}" placeholder="${en ? '예: BUS, CAR, STAR (5개까지)' : '예: 아빠, 엄마, 버스 (3글자, 5개까지)'}" />`)
+      body = field(en ? '영어 단어' : '낱말', `<input class="control-input" data-ef="words" type="text" value="${escAttr((e.words || []).join(', '))}" placeholder="${en ? '예: BUS, CAR, STAR (5개까지)' : '예: 아빠, 엄마, 버스 (4글자, 5개까지)'}" />`)
         + '<p class="pp-hint">쉼표로 나눠 쓰고 Enter를 누르면 바뀌어요.</p>';
     }
     const changed = Object.keys(e).length > 0;
