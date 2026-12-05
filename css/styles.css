@@ -2088,6 +2088,9 @@ button, .chip, .tag { white-space: nowrap; }
 .syll-buddy { flex: none; width: 15mm; display: flex; justify-content: center; align-items: flex-end; }
 .syll-parts { display: flex; align-items: center; gap: 1.5mm; flex: none; }
 .syll-pair { display: inline-flex; gap: 1mm; }
+/* 빠진 짝 빈칸: 쓸 자리가 잘 보이게 진한 테두리 */
+.syll-blank { display: inline-flex; }
+.syll-blank svg rect:first-of-type { stroke: #3A4A40; stroke-width: 2.6; }
 .syll-word { display: inline-flex; gap: 0; }
 .syll-row-word .trace-row-boxes { gap: 3mm; }
 .syll-op { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #3A4A40; }

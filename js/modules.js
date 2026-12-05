@@ -1226,7 +1226,7 @@
     const accent = '#2E9E44';
     const NB = window.NB;
     const jb = (ch, size, hide) => (hide
-      ? NB.renderFontTraceBox(ch, { level, size, bw, accentColor: accent, isBlankChallenge: true })
+      ? `<span class="syll-blank">${NB.renderFontTraceBox(ch, { level, size, bw, accentColor: accent, isBlankChallenge: true })}</span>`
       : NB.renderVectorTraceBox(ch, { level, size, bw, isModel: true, accentColor: '#3A4A40' }));
     const op = (t) => `<span class="syll-op">${t}</span>`;
     // 줄마다 넘버블록스 친구 한 명 (1~10 가운데 아무나, 같은 장에서 겹치지 않게)
